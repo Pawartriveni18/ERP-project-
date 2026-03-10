@@ -1,0 +1,396 @@
+ERP System for Inventory & Sales Management
+Full-Stack Architecture (Java Spring Boot + React)
+1. High-Level System Architecture
+React Frontend (UI)
+        │
+        │ Axios (HTTP Requests)
+        ▼
+Spring Boot REST API
+        │
+        │ Spring Security + JWT
+        │
+        ▼
+Service Layer (Business Logic)
+        │
+        ▼
+Repository Layer (Spring Data JPA)
+        │
+        ▼
+MySQL / PostgreSQL Database
+Key Features
+
+✔ Role-based authentication
+✔ Inventory tracking
+✔ Sales & purchase workflow
+✔ Invoice generation
+✔ Reporting dashboards
+
+2. Database Design (Core Tables)
+Users
+users
+------
+id (PK)
+name
+email
+password
+role
+created_at
+Products
+products
+---------
+id (PK)
+name
+sku
+category
+unit_price
+current_stock
+reorder_level
+created_at
+Customers
+customers
+---------
+id
+name
+email
+phone
+address
+gstin
+Suppliers
+suppliers
+---------
+id
+name
+email
+phone
+address
+gstin
+Sales Orders
+sales_orders
+------------
+id
+customer_id
+order_date
+status
+total_amount
+Sales Order Items
+sales_order_items
+------------------
+id
+sales_order_id
+product_id
+quantity
+price
+Purchase Orders
+purchase_orders
+----------------
+id
+supplier_id
+expected_delivery
+status
+Purchase Order Items
+purchase_order_items
+---------------------
+id
+purchase_order_id
+product_id
+quantity
+price
+GRN
+grns
+-----
+id
+purchase_order_id
+received_date
+GRN Items
+grn_items
+---------
+id
+grn_id
+product_id
+quantity_received
+Invoices
+invoices
+--------
+id
+sales_order_id
+tax
+total_payable
+status
+invoice_date
+3. Backend Structure (Spring Boot)
+erp-backend
+│
+├── config
+│   ├── SecurityConfig
+│   └── JwtFilter
+│
+├── controller
+│   ├── AuthController
+│   ├── ProductController
+│   ├── CustomerController
+│   ├── SupplierController
+│   ├── SalesOrderController
+│   ├── PurchaseOrderController
+│   ├── GRNController
+│   ├── InvoiceController
+│   └── DashboardController
+│
+├── service
+│   ├── ProductService
+│   ├── SalesOrderService
+│   ├── PurchaseOrderService
+│   ├── InvoiceService
+│
+├── repository
+│   ├── ProductRepository
+│   ├── CustomerRepository
+│   └── OrderRepository
+│
+├── entity
+│   ├── Product
+│   ├── Customer
+│   ├── Supplier
+│   ├── SalesOrder
+│   ├── PurchaseOrder
+│   └── Invoice
+│
+└── dto
+4. Example Backend API (Product)
+Entity
+@Entity
+public class Product {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    private String name;
+    private String sku;
+    private String category;
+    private Double unitPrice;
+    private Integer currentStock;
+    private Integer reorderLevel;
+}
+Repository
+@Repository
+public interface ProductRepository extends JpaRepository<Product, Long> {
+}
+Service
+@Service
+public class ProductService {
+
+    @Autowired
+    private ProductRepository repo;
+
+    public List<Product> getAllProducts(){
+        return repo.findAll();
+    }
+
+    public Product saveProduct(Product product){
+        return repo.save(product);
+    }
+}
+Controller
+@RestController
+@RequestMapping("/api/products")
+public class ProductController {
+
+    @Autowired
+    private ProductService service;
+
+    @GetMapping
+    public List<Product> getProducts(){
+        return service.getAllProducts();
+    }
+
+    @PostMapping
+    public Product addProduct(@RequestBody Product product){
+        return service.saveProduct(product);
+    }
+}
+5. JWT Authentication Flow
+User Login
+     │
+     ▼
+AuthController
+     │
+     ▼
+Validate credentials
+     │
+     ▼
+Generate JWT Token
+     │
+     ▼
+Frontend stores token
+(localStorage)
+     │
+     ▼
+Axios sends token in header
+
+Authorization: Bearer token
+6. React Frontend Structure
+erp-frontend
+│
+├── src
+│   ├── components
+│   │   ├── Sidebar
+│   │   ├── Navbar
+│   │   └── ProtectedRoute
+│   │
+│   ├── pages
+│   │   ├── Login
+│   │   ├── Dashboard
+│   │   ├── Products
+│   │   ├── Customers
+│   │   ├── Suppliers
+│   │   ├── SalesOrders
+│   │   ├── PurchaseOrders
+│   │   ├── GRN
+│   │   ├── Invoices
+│   │   └── Reports
+│   │
+│   ├── services
+│   │   └── api.js
+│   │
+│   └── App.js
+7. Example React API Call
+npm install axios
+import axios from "axios";
+
+const API = axios.create({
+  baseURL: "http://localhost:8080/api",
+});
+
+export const getProducts = () => API.get("/products");
+
+export const addProduct = (data) =>
+  API.post("/products", data);
+8. React Product Page Example
+import React, { useEffect, useState } from "react";
+import { getProducts } from "../services/api";
+
+function Products() {
+
+  const [products, setProducts] = useState([]);
+
+  useEffect(() => {
+    getProducts().then(res => {
+      setProducts(res.data);
+    });
+  }, []);
+
+  return (
+    <div>
+      <h2>Products</h2>
+      <ul>
+        {products.map(p => (
+          <li key={p.id}>{p.name} - {p.unitPrice}</li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+export default Products;
+9. Dashboard Reports
+API Examples
+GET /api/dashboard/sales-summary
+GET /api/dashboard/purchase-summary
+GET /api/dashboard/stock-alerts
+Frontend Charts
+
+Libraries:
+
+Recharts
+
+Chart.js
+
+Example:
+
+npm install recharts
+
+Charts:
+
+Monthly sales
+
+Top selling products
+
+Stock alerts
+
+Pending invoices
+
+10. Invoice PDF Generation
+
+Spring Boot Libraries:
+
+OpenPDF
+or
+iText
+
+Example endpoint:
+
+GET /api/invoices/{id}/pdf
+
+Flow:
+
+Sales Order Approved
+       │
+       ▼
+Generate Invoice
+       │
+       ▼
+Create PDF
+       │
+       ▼
+Download / View
+11. Testing Strategy
+Backend
+
+Tools:
+
+JUnit
+
+Mockito
+
+Example:
+
+@SpringBootTest
+class ProductServiceTest {
+
+ @Mock
+ ProductRepository repo;
+
+ @InjectMocks
+ ProductService service;
+}
+API Testing
+
+Use:
+
+Postman
+
+Swagger UI
+
+Frontend Testing
+Jest
+React Testing Library
+
+Example:
+
+npm test
+12. GitHub Repository Structure
+ERP-System
+│
+├── backend
+│   └── springboot-api
+│
+├── frontend
+│   └── react-app
+│
+├── database
+│   └── schema.sql
+│
+├── postman
+│   └── ERP.postman_collection.json
+│
+└── README.md
